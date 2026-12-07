@@ -71,7 +71,7 @@ export function NotificationSettings({ location: loc, onSent }: { location: stri
       const reg = await navigator.serviceWorker.getRegistration("/push-sw.js");
       const sub = await reg?.pushManager.getSubscription();
       if (sub) {
-        await unregisterPush({ data: { endpoint: sub.endpoint } });
+        await unregisterPush({ data: { endpoint: sub.endpoint, auth: (sub.toJSON().keys ?? {})["auth"] ?? "" } });
         await sub.unsubscribe();
       }
       setStatus("default");
@@ -88,7 +88,7 @@ export function NotificationSettings({ location: loc, onSent }: { location: stri
       const reg = await navigator.serviceWorker.getRegistration("/push-sw.js");
       const sub = await reg?.pushManager.getSubscription();
       if (!sub) throw new Error("Activez d'abord les notifications.");
-      await sendTestPush({ data: { endpoint: sub.endpoint } });
+      await sendTestPush({ data: { endpoint: sub.endpoint, auth: (sub.toJSON().keys ?? {})["auth"] ?? "" } });
       onSent?.();
       setMsg({ ok: true, text: "Notification de TEST envoyée réellement. Elle doit arriver dans quelques secondes." });
     } catch (e) {

@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { analyzeSurveillanceFrame } from "@/lib/detection.functions";
 import { NotificationSettings } from "@/components/NotificationSettings";
 import { NotificationHistory } from "@/components/NotificationHistory";
-import { CloudMonitor } from "@/components/CloudMonitor";
 import { DetectionDemo } from "@/components/DetectionDemo";
 import { LocationPicker } from "@/components/LocationPicker";
 import { frameCoordinates, type Coordinates } from "@/lib/coordinates";
@@ -332,13 +331,14 @@ function Index() {
   const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    const dataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-    await runAnalysis(dataUrl, "upload");
+    // Réduit la photo (max 1280 px, JPEG) pour rester sous la limite de 2 Mo.
+    const bitmap = await createImageBitmap(file).catch(() => null);
+    if (!bitmap) { setAnalysisError("Format d'image non reconnu."); event.target.value = ""; return; }
+    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    await runAnalysis(canvas.toDataURL("image/jpeg", 0.85), "upload");
     event.target.value = "";
   };
 
@@ -377,6 +377,7 @@ function Index() {
       <main className="mx-auto max-w-6xl px-4 py-6">
         <nav className="mb-5 flex flex-wrap gap-2" aria-label="Pages de VigillIA">
           <Button variant="ghost" size="sm" asChild><Link to="/cadre"><AlertTriangle />Marco de uso</Link></Button>
+          <Button variant="ghost" size="sm" asChild><Link to="/equipe"><ShieldCheck />Espace équipe</Link></Button>
         </nav>
         {alertActive && (
           <div className="mb-6 animate-pulse-alert rounded-xl border border-danger bg-danger/15 p-4">
@@ -620,7 +621,6 @@ function Index() {
           </div>
           <NotificationSettings location={cameraLocation} onSent={() => setHistoryKey((k) => k + 1)} />
           <NotificationHistory refreshKey={historyKey} />
-          <CloudMonitor />
           <aside className="rounded-xl border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border p-4">
               <h2 className="font-semibold">Historique des analyses</h2>

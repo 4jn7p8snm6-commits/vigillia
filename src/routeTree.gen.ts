@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CadreRouteImport } from './routes/cadre'
+import { Route as EquipeRouteImport } from './routes/equipe'
 import { Route as ApiPublicSurveillanceTickRouteImport } from './routes/api/public/surveillance-tick'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const CadreRoute = CadreRouteImport.update({
   path: '/cadre',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EquipeRoute = EquipeRouteImport.update({
+  id: '/equipe',
+  path: '/equipe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSurveillanceTickRoute =
   ApiPublicSurveillanceTickRouteImport.update({
     id: '/api/public/surveillance-tick',
@@ -33,30 +39,34 @@ const ApiPublicSurveillanceTickRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/cadre': typeof CadreRoute
+  '/equipe': typeof EquipeRoute
   '/api/public/surveillance-tick': typeof ApiPublicSurveillanceTickRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cadre': typeof CadreRoute
+  '/equipe': typeof EquipeRoute
   '/api/public/surveillance-tick': typeof ApiPublicSurveillanceTickRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/cadre': typeof CadreRoute
+  '/equipe': typeof EquipeRoute
   '/api/public/surveillance-tick': typeof ApiPublicSurveillanceTickRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/cadre' | '/api/public/surveillance-tick'
+  fullPaths: '/' | '/cadre' | '/equipe' | '/api/public/surveillance-tick'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cadre' | '/api/public/surveillance-tick'
-  id: '__root__' | '/' | '/cadre' | '/api/public/surveillance-tick'
+  to: '/' | '/cadre' | '/equipe' | '/api/public/surveillance-tick'
+  id: '__root__' | '/' | '/cadre' | '/equipe' | '/api/public/surveillance-tick'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CadreRoute: typeof CadreRoute
+  EquipeRoute: typeof EquipeRoute
   ApiPublicSurveillanceTickRoute: typeof ApiPublicSurveillanceTickRoute
 }
 
@@ -76,6 +86,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CadreRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/equipe': {
+      id: '/equipe'
+      path: '/equipe'
+      fullPath: '/equipe'
+      preLoaderRoute: typeof EquipeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/surveillance-tick': {
       id: '/api/public/surveillance-tick'
       path: '/api/public/surveillance-tick'
@@ -89,6 +106,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CadreRoute: CadreRoute,
+  EquipeRoute: EquipeRoute,
   ApiPublicSurveillanceTickRoute: ApiPublicSurveillanceTickRoute,
 }
 export const routeTree = rootRouteImport

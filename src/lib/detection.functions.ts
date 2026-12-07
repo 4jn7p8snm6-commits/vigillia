@@ -2,9 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { coordinatesSchema } from "./coordinates";
+import { MAX_IMAGE_CHARS } from "./url-guard";
 
 const inputSchema = z.object({
-  image: z.string(),
+  image: z.string().max(MAX_IMAGE_CHARS, "Image trop lourde (max 2 Mo).").regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, "Format d'image non accepté."),
   location: z.string().max(80).optional(),
   coordinates: coordinatesSchema.optional(),
 });

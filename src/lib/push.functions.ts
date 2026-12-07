@@ -17,18 +17,18 @@ export const registerPush = createServerFn({ method: "POST" })
   });
 
 export const unregisterPush = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ endpoint: z.string().url().max(1000) }))
+  .inputValidator(z.object({ endpoint: z.string().url().max(1000), auth: z.string().min(8).max(100) }))
   .handler(async ({ data }) => {
-    const { removeSubscription } = await import("./push.server");
-    await removeSubscription(data.endpoint);
+    const { removeOwnSubscription } = await import("./push.server");
+    await removeOwnSubscription(data.endpoint, data.auth);
     return { ok: true };
   });
 
 export const sendTestPush = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ endpoint: z.string().url().max(1000) }))
+  .inputValidator(z.object({ endpoint: z.string().url().max(1000), auth: z.string().min(8).max(100) }))
   .handler(async ({ data }) => {
     const { sendTest } = await import("./push.server");
-    return sendTest(data.endpoint);
+    return sendTest(data.endpoint, data.auth);
   });
 
 export const getNotificationHistory = createServerFn({ method: "GET" }).handler(async () => {

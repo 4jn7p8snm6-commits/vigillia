@@ -50,6 +50,16 @@ export const getDetections = createServerFn({ method: "GET" })
     return listDetections();
   });
 
+export const exportDetectionsCsv = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { requireRole } = await import("./roles.server");
+    await requireRole(context.supabase, context.userId, ["admin", "agent"]);
+    const { listDetections } = await import("./monitor.server");
+    const { detectionsToCsv } = await import("./export");
+    return { csv: detectionsToCsv(await listDetections()) };
+  });
+
 export const reviewDetectionFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ id: z.string().uuid(), false_alert: z.boolean().nullable() }))

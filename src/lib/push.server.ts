@@ -48,6 +48,8 @@ async function sendOne(
 
 export async function saveSubscription(s: { endpoint: string; p256dh: string; auth: string; label?: string | undefined }) {
   const db = await admin();
+  const { data: existing } = await db.from("push_subscriptions").select("auth").eq("endpoint", s.endpoint).maybeSingle();
+  if (existing && existing.auth !== s.auth) throw new Error("Cet appareil est déjà enregistré avec d'autres clés.");
   const { error } = await db
     .from("push_subscriptions")
     .upsert({ endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth, label: s.label ?? null }, { onConflict: "endpoint" });
@@ -59,10 +61,16 @@ export async function removeSubscription(endpoint: string) {
   await db.from("push_subscriptions").delete().eq("endpoint", endpoint);
 }
 
-/** Envoie une notification de TEST uniquement à l'appareil demandeur (doit être enregistré). */
-export async function sendTest(endpoint: string) {
+/** Suppression demandée par l'appareil lui-même : il doit prouver qu'il détient la clé secrète. */
+export async function removeOwnSubscription(endpoint: string, auth: string) {
   const db = await admin();
-  const { data } = await db.from("push_subscriptions").select("endpoint,p256dh,auth,label").eq("endpoint", endpoint).maybeSingle();
+  await db.from("push_subscriptions").delete().eq("endpoint", endpoint).eq("auth", auth);
+}
+
+/** Envoie une notification de TEST uniquement à l'appareil demandeur (doit être enregistré). */
+export async function sendTest(endpoint: string, auth: string) {
+  const db = await admin();
+  const { data } = await db.from("push_subscriptions").select("endpoint,p256dh,auth,label").eq("endpoint", endpoint).eq("auth", auth).maybeSingle();
   if (!data) throw new Error("Cet appareil n'est pas enregistré. Réactivez les notifications.");
   const heure = new Date().toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris" });
   const r = await sendOne(data, {
