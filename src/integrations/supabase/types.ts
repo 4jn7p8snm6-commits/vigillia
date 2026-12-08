@@ -26,6 +26,7 @@ export type Database = {
           severity: string
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           failed_count?: number
@@ -58,6 +59,7 @@ export type Database = {
           longitude: number
           observed_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           kind: string
@@ -93,6 +95,7 @@ export type Database = {
           source: string
           summary: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           false_alert?: boolean | null
@@ -148,6 +151,7 @@ export type Database = {
           updated_at: string
           zone_radius_m: number
         }
+        ComputedFields: never
         Insert: {
           camera_checked_at?: string | null
           camera_ok?: boolean | null
@@ -191,6 +195,7 @@ export type Database = {
           label: string | null
           p256dh: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -215,6 +220,7 @@ export type Database = {
           ai_ok: boolean | null
           id: number
         }
+        ComputedFields: never
         Insert: {
           ai_checked_at?: string | null
           ai_ok?: boolean | null
@@ -234,6 +240,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -260,7 +267,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      surveillance_overview: { Args: never; Returns: Json }
+      surveillance_overview: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "agent"
