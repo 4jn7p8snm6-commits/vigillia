@@ -6,7 +6,7 @@ function authMessage(error: { code?: string | undefined; message: string }, sign
   if (/email.*(not allowed|invalid)|email_address_invalid/i.test(`${error.code ?? ""} ${error.message}`)) return "Cette adresse email est refusée. Utilisez une adresse réelle qui peut recevoir le lien de confirmation.";
   if (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit") return "Trop de tentatives. Patientez quelques minutes avant de réessayer.";
   if (error.code === "user_already_exists") return "Ce compte existe déjà. Connectez-vous avec votre email.";
-  if (error.code === "weak_password") return "Choisissez un mot de passe plus fort, avec au moins 8 caractères.";
+  if (error.code === "weak_password") return "Mot de passe refusé : trop simple ou déjà apparu dans une fuite de données. Choisissez-en un unique avec majuscules, chiffres et symboles.";
   if (error.code === "email_not_confirmed") return "Confirmez votre adresse avec le lien reçu par email avant de vous connecter.";
   if (error.code === "signup_disabled") return "La création de comptes est actuellement désactivée.";
   if (error.code === "unexpected_failure" || /database error/i.test(error.message)) return "Le service n'a pas pu créer le compte. Réessayez plus tard.";
@@ -28,9 +28,10 @@ export function AccountForm({ onDone }: { onDone: () => void }) {
     setMessage(null);
     try {
       const credentials = { email: email.trim(), password };
-      const result = signup
-        ? await supabase.auth.signUp({ ...credentials, options: { emailRedirectTo: window.location.origin } })
-        : await supabase.auth.signInWithPassword(credentials);
+      const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 20000));
+      const result = await Promise.race([timeout, signup
+        ? supabase.auth.signUp({ ...credentials, options: { emailRedirectTo: window.location.origin } })
+        : supabase.auth.signInWithPassword(credentials)]);
       if (result.error) { setMessage(authMessage(result.error, signup)); return; }
       if (signup && !result.data.session) {
         setMessage("Demande enregistrée : consultez votre boîte mail et vos courriers indésirables, confirmez votre adresse puis revenez vous connecter. Si vous avez déjà un compte, connectez-vous directement.");
@@ -38,7 +39,7 @@ export function AccountForm({ onDone }: { onDone: () => void }) {
       }
       onDone();
     } catch {
-      setMessage("Connexion au service impossible. Vérifiez votre connexion Internet puis réessayez.");
+      setMessage("Le service ne répond pas. Vérifiez votre connexion Internet puis réessayez.");
     } finally {
       setBusy(false);
     }
