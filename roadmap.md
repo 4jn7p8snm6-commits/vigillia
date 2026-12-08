@@ -1,4 +1,7 @@
 ## VigillIA
+- [x] Corriger le français de la page Cadre et vérifier l’aller-retour espagnol/français.
+- [x] Corriger la validation du formulaire d’inscription, les erreurs et l’attente de confirmation email ; tests automatisés et refus réel vérifiés.
+- [ ] Confirmer une inscription complète avec réception du lien email : attend le message exact rencontré par l’utilisatrice et une adresse de test autorisée.
 - [ ] Créer la première campagne publicitaire de VigilIA : but, public, plateforme et budget à convenir.
 - [ ] Traduire VigilIA en espagnol avant de diffuser des publicités en espagnol.
 - [x] Remplacer la carte mondiale par une carte de surveillance : zones, caméras et incidents localisés.

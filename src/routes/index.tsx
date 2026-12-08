@@ -376,7 +376,7 @@ function Index() {
 
       <main className="mx-auto max-w-6xl px-4 py-6">
         <nav className="mb-5 flex flex-wrap gap-2" aria-label="Pages de VigillIA">
-          <Button variant="ghost" size="sm" asChild><Link to="/cadre"><AlertTriangle />Marco de uso</Link></Button>
+          <Button variant="ghost" size="sm" asChild><Link to="/cadre"><AlertTriangle /><span>Cadre d'utilisation</span></Link></Button>
           <Button variant="ghost" size="sm" asChild><Link to="/equipe"><ShieldCheck />Espace équipe</Link></Button>
         </nav>
         {alertActive && (

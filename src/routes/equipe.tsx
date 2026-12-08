@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getMyRole, listTeam, setTeamRole } from "@/lib/team.functions";
 import { exportDetectionsCsv } from "@/lib/monitor.functions";
 import { CloudMonitor } from "@/components/CloudMonitor";
+import { AccountForm } from "@/components/AccountForm";
 
 export const Route = createFileRoute("/equipe")({
   head: () => ({
@@ -25,30 +26,6 @@ export const Route = createFileRoute("/equipe")({
 type Me = { role: "admin" | "agent" | null; email: string | null };
 type Member = Awaited<ReturnType<typeof listTeam>>[number];
 
-function SignIn({ onDone }: { onDone: () => void }) {
-  const [email, setEmail] = useState(""); const [pw, setPw] = useState("");
-  const [msg, setMsg] = useState<string | null>(null); const [busy, setBusy] = useState(false);
-  const go = async (mode: "in" | "up") => {
-    setBusy(true); setMsg(null);
-    const r = mode === "in" ? await supabase.auth.signInWithPassword({ email, password: pw })
-      : await supabase.auth.signUp({ email, password: pw, options: { emailRedirectTo: `${window.location.origin}/equipe` } });
-    setBusy(false);
-    if (r.error) { setMsg(mode === "in" ? "Email ou mot de passe incorrect." : "Création impossible (mot de passe de 8 caractères minimum ?)."); return; }
-    if (mode === "up" && !r.data.session) { setMsg("Compte créé : confirmez via le lien reçu par email, puis connectez-vous."); return; }
-    onDone();
-  };
-  return (
-    <form onSubmit={(e) => { e.preventDefault(); void go("in"); }} className="space-y-3 rounded-xl border border-border bg-card p-4">
-      <h2 className="font-semibold">Connexion de l'équipe</h2>
-      <label className="block text-xs">Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm" /></label>
-      <label className="block text-xs">Mot de passe<input type="password" required minLength={8} value={pw} onChange={(e) => setPw(e.target.value)} className="mt-1 w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm" /></label>
-      <div className="flex gap-2"><Button type="submit" size="sm" disabled={busy}>Se connecter</Button><Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void go("up")}>Créer un compte</Button></div>
-      {msg && <p className="text-xs text-muted-foreground">{msg}</p>}
-      <p className="text-[11px] text-muted-foreground">Le tout premier compte créé devient administrateur. Les suivants attendent qu'un administrateur leur donne un rôle.</p>
-    </form>
-  );
-}
-
 function Equipe() {
   const fetchRole = useServerFn(getMyRole); const fetchTeam = useServerFn(listTeam);
   const changeRole = useServerFn(setTeamRole); const exportCsv = useServerFn(exportDetectionsCsv);
@@ -58,9 +35,9 @@ function Equipe() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const refresh = async () => {
-    const { data } = await supabase.auth.getSession();
-    setSignedIn(!!data.session);
-    if (!data.session) { setMe(null); return; }
+    const { data } = await supabase.auth.getUser();
+    setSignedIn(!!data.user);
+    if (!data.user) { setMe(null); return; }
     const m = await fetchRole() as Me; setMe(m);
     if (m.role === "admin") setTeam(await fetchTeam());
   };
@@ -80,7 +57,7 @@ function Equipe() {
       <Link to="/" className="flex items-center gap-1 text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Retour</Link>
       <h1 className="text-2xl font-bold">Espace équipe</h1>
       {signedIn === null && <p className="text-muted-foreground">{msg ?? "Chargement…"}</p>}
-      {signedIn === false && <SignIn onDone={() => void refresh()} />}
+      {signedIn === false && <AccountForm onDone={() => void refresh().catch(() => setMsg("Espace équipe indisponible."))} />}
       {signedIn && me && (
         <>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-border bg-card p-4">
