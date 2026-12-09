@@ -22,7 +22,7 @@ function submitSignup() {
 
 describe("Account submission", () => {
   beforeEach(() => vi.clearAllMocks());
-  afterEach(cleanup);
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
 
   it("does not send an empty or invalid email signup", () => {
     render(<AccountForm onDone={vi.fn()} />);
@@ -71,6 +71,16 @@ describe("Account submission", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Créer un compte" })).toBeEnabled());
     submitSignup();
     await waitFor(() => expect(auth.signUp).toHaveBeenCalledTimes(2));
+    expect(done).not.toHaveBeenCalled();
+  });
+
+  it("does not complete sign-in without a session", async () => {
+    auth.signInWithPassword.mockResolvedValue({ data: { session: null }, error: null });
+    const done = vi.fn();
+    render(<AccountForm onDone={done} />);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Se connecter" })).toBeEnabled());
     expect(done).not.toHaveBeenCalled();
   });
 });

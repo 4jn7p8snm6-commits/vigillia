@@ -1,4 +1,5 @@
 ## VigillIA
+- [ ] Corriger et vérifier les blocages de stockage, traduction, chargement équipe et déconnexion.
 - [x] Corriger le français de la page Cadre et vérifier l’aller-retour espagnol/français.
 - [x] Corriger la validation du formulaire d’inscription, les erreurs et l’attente de confirmation email ; tests automatisés et refus réel vérifiés.
 - [ ] Confirmer une inscription complète avec réception du lien email : attend le message exact rencontré par l’utilisatrice et une adresse de test autorisée.

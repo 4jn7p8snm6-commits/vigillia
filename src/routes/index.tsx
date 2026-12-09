@@ -25,6 +25,7 @@ import { surveillanceQuery } from "@/lib/surveillance.functions";
 import { SurveillanceStats } from "@/components/SurveillanceStats";
 import { SystemStatus } from "@/components/SystemStatus";
 import type { DetectionResult } from "@/lib/detection.server";
+import { preferences } from "@/lib/browser-safety";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -260,8 +261,8 @@ function Index() {
   const beginMonitoringLoop = (mode: SourceMode) => {
     if (timerRef.current) clearInterval(timerRef.current);
     setMonitoring(true);
-    localStorage.setItem("vigilia-auto", "1");
-    localStorage.setItem("vigilia-mode", mode);
+    preferences.set("vigilia-auto", "1");
+    preferences.set("vigilia-mode", mode);
     void requestWakeLock();
     const tick = async () => {
       const frame = mode === "ipcam" ? await captureIpFrame() : captureFrame();
@@ -282,14 +283,14 @@ function Index() {
       }
       setCameraError(null);
       ipUrlRef.current = ipUrl;
-      localStorage.setItem("vigilia-ipurl", ipUrl.trim());
+      preferences.set("vigilia-ipurl", ipUrl.trim());
       setCameraOn(true);
       beginMonitoringLoop("ipcam");
     }
   };
 
   const manualStop = () => {
-    localStorage.removeItem("vigilia-auto");
+    preferences.remove("vigilia-auto");
     void wakeLockRef.current?.release();
     wakeLockRef.current = null;
     stopMonitoring();
@@ -297,18 +298,18 @@ function Index() {
 
   // Mode 24/7 : reprise automatique à l'ouverture et au retour au premier plan
   useEffect(() => {
-    const savedLoc = localStorage.getItem("vigilia-location") ?? "";
+    const savedLoc = preferences.get("vigilia-location") ?? "";
     setCameraLocation(savedLoc);
     locationRef.current = savedLoc;
-    const savedUrl = localStorage.getItem("vigilia-ipurl");
+    const savedUrl = preferences.get("vigilia-ipurl");
     if (savedUrl) {
       setIpUrl(savedUrl);
       ipUrlRef.current = savedUrl;
     }
     const resume = async () => {
-      if (localStorage.getItem("vigilia-auto") !== "1") return;
+      if (preferences.get("vigilia-auto") !== "1") return;
       if (document.visibilityState !== "visible") return;
-      const mode = (localStorage.getItem("vigilia-mode") as SourceMode) || "webcam";
+      const mode: SourceMode = preferences.get("vigilia-mode") === "ipcam" ? "ipcam" : "webcam";
       setSourceMode(mode);
       if (mode === "ipcam") {
         if (ipUrlRef.current) {
@@ -607,7 +608,7 @@ function Index() {
               onChange={(e) => {
                 setCameraLocation(e.target.value);
                 locationRef.current = e.target.value;
-                localStorage.setItem("vigilia-location", e.target.value);
+                preferences.set("vigilia-location", e.target.value);
               }}
               placeholder="Ex : Entrepôt nord, Garage…"
               className="mt-2 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"

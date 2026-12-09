@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { withTimeout } from "@/lib/browser-safety";
 
 function authMessage(error: { code?: string | undefined; message: string }, signup: boolean) {
   if (/email.*(not allowed|invalid)|email_address_invalid/i.test(`${error.code ?? ""} ${error.message}`)) return "Cette adresse email est refusée. Utilisez une adresse réelle qui peut recevoir le lien de confirmation.";
@@ -28,15 +29,15 @@ export function AccountForm({ onDone }: { onDone: () => void }) {
     setMessage(null);
     try {
       const credentials = { email: email.trim(), password };
-      const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 20000));
-      const result = await Promise.race([timeout, signup
+      const result = await withTimeout(signup
         ? supabase.auth.signUp({ ...credentials, options: { emailRedirectTo: window.location.origin } })
-        : supabase.auth.signInWithPassword(credentials)]);
+        : supabase.auth.signInWithPassword(credentials));
       if (result.error) { setMessage(authMessage(result.error, signup)); return; }
       if (signup && !result.data.session) {
         setMessage("Demande enregistrée : consultez votre boîte mail et vos courriers indésirables, confirmez votre adresse puis revenez vous connecter. Si vous avez déjà un compte, connectez-vous directement.");
         return;
       }
+      if (!result.data.session) { setMessage("La connexion n’a pas été confirmée. Réessayez."); return; }
       onDone();
     } catch {
       setMessage("Le service ne répond pas. Vérifiez votre connexion Internet puis réessayez.");

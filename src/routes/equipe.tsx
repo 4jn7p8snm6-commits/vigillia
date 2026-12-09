@@ -8,6 +8,7 @@ import { getMyRole, listTeam, setTeamRole } from "@/lib/team.functions";
 import { exportDetectionsCsv } from "@/lib/monitor.functions";
 import { CloudMonitor } from "@/components/CloudMonitor";
 import { AccountForm } from "@/components/AccountForm";
+import { withTimeout } from "@/lib/browser-safety";
 
 export const Route = createFileRoute("/equipe")({
   head: () => ({
@@ -33,15 +34,33 @@ function Equipe() {
   const [me, setMe] = useState<Me | null>(null);
   const [team, setTeam] = useState<Member[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   const refresh = async () => {
-    const { data } = await supabase.auth.getUser();
+    setLoading(true); setMsg(null);
+    try {
+    const { data, error } = await withTimeout(supabase.auth.getUser());
+    if (error && error.name !== "AuthSessionMissingError") throw error;
     setSignedIn(!!data.user);
-    if (!data.user) { setMe(null); return; }
-    const m = await fetchRole() as Me; setMe(m);
-    if (m.role === "admin") setTeam(await fetchTeam());
+    setMe(null); setTeam([]);
+    if (!data.user) return;
+    const m = await withTimeout(fetchRole()) as Me; setMe(m);
+    if (m.role === "admin") setTeam(await withTimeout(fetchTeam()));
+    } catch {
+      setMsg("Espace équipe indisponible. Vérifiez votre connexion puis réessayez.");
+    } finally { setLoading(false); }
   };
-  useEffect(() => { void refresh().catch(() => setMsg("Espace équipe indisponible.")); }, []);
+  useEffect(() => { void refresh(); }, []);
+
+  const signOut = async () => {
+    setLoading(true); setMsg(null);
+    try {
+      const { error } = await withTimeout(supabase.auth.signOut({ scope: "local" }));
+      if (error) throw error;
+      setMe(null); setTeam([]); setSignedIn(false);
+    } catch { setMsg("Déconnexion impossible. Réessayez."); }
+    finally { setLoading(false); }
+  };
 
   const download = async () => {
     try {
@@ -56,13 +75,13 @@ function Equipe() {
     <main className="mx-auto max-w-3xl space-y-5 p-4 text-sm sm:p-6" style={{ paddingTop: "max(1rem, env(safe-area-inset-top))" }}>
       <Link to="/" className="flex items-center gap-1 text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Retour</Link>
       <h1 className="text-2xl font-bold">Espace équipe</h1>
-      {signedIn === null && <p className="text-muted-foreground">{msg ?? "Chargement…"}</p>}
-      {signedIn === false && <AccountForm onDone={() => void refresh().catch(() => setMsg("Espace équipe indisponible."))} />}
+      {loading && <p role="status" className="text-muted-foreground">Chargement…</p>}
+      {signedIn === false && <AccountForm onDone={() => void refresh()} />}
       {signedIn && me && (
         <>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-border bg-card p-4">
             <p className="min-w-0 truncate">{me.email} · <strong>{me.role === "admin" ? "Administrateur" : me.role === "agent" ? "Agent" : "En attente d'un rôle"}</strong></p>
-            <Button size="sm" variant="ghost" onClick={() => void supabase.auth.signOut().then(() => { setTeam([]); void refresh(); })}><LogOut />Déconnexion</Button>
+             <Button size="sm" variant="ghost" disabled={loading} onClick={() => void signOut()}><LogOut />Déconnexion</Button>
           </div>
           {me.role === null && <p className="text-muted-foreground">Demandez à un administrateur de vous attribuer le rôle Agent.</p>}
           {me.role && (
@@ -90,9 +109,13 @@ function Equipe() {
               <p className="mt-2 text-[11px] text-muted-foreground">Agent : voit les réglages et exporte les incidents. Administrateur : modifie aussi la caméra et les rôles.</p>
             </div>
           )}
-          {msg && <p className="text-xs text-danger">{msg}</p>}
         </>
       )}
+      {msg && <div role="alert" className="space-y-2">
+        <p className="text-xs text-danger">{msg}</p>
+        <Button size="sm" variant="outline" disabled={loading} onClick={() => void refresh()}>Réessayer</Button>
+        {signedIn && !me && <Button size="sm" variant="ghost" disabled={loading} onClick={() => void signOut()}><LogOut />Déconnexion</Button>}
+      </div>}
     </main>
   );
 }

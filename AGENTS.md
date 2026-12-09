@@ -18,3 +18,4 @@
 - The single Cloud monitor schedule reads its private callback token from the database and skips HTTP requests when disabled or unconfigured.
 - AccountForm owns email sign-in and signup submission; both use native validation and distinguish confirmation-pending from a signed-in session to avoid false success.
 - Use French source text on content pages with the shared Spanish toggle so switching back restores the original French rather than permanently Spanish copy.
+- Use browser-safety helpers for optional preferences and bounded UI requests; blocked storage or unavailable services must not freeze pages.
