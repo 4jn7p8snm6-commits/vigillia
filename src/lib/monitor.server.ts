@@ -1,6 +1,6 @@
 import type { DetectionResult } from "./detection.server";
 import type { Coordinates } from "./coordinates";
-import { checkCameraUrl, isImageBytes, MAX_IMAGE_BYTES } from "./url-guard";
+import { checkCameraUrl, decodeStoredImage, readCameraImage } from "./url-guard";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -52,11 +52,10 @@ export function applyThreshold(r: DetectionResult, threshold: number): Detection
 /** Enregistre la photo + la détection, puis envoie les notifications. */
 export async function recordDetection(r: DetectionResult, base64: string, location: string | undefined, source: string, coordinates?: Coordinates) {
   if (!r.incendie.detecte && !r.inondation.detecte) return;
+  const { bytes, contentType, extension } = decodeStoredImage(base64);
   const db = await admin();
-  const path = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.jpg`;
-  const bytes = Uint8Array.from(atob(base64.replace(/^data:image\/\w+;base64,/, "")), (c) => c.charCodeAt(0));
-  const storable = bytes.byteLength <= MAX_IMAGE_BYTES && isImageBytes(bytes);
-  const up = storable ? await db.storage.from("detections").upload(path, bytes, { contentType: "image/jpeg" }) : { error: new Error("image refusée") };
+  const path = `${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.${extension}`;
+  const up = await db.storage.from("detections").upload(path, bytes, { contentType });
   const maxConf = Math.max(r.incendie.detecte ? r.incendie.confiance : 0, r.inondation.detecte ? r.inondation.confiance : 0);
   const both = r.incendie.detecte && r.inondation.detecte;
   const severity = both || maxConf >= 0.85 ? "CRITIQUE" : maxConf >= 0.7 ? "Élevée" : "Modérée";
@@ -107,12 +106,10 @@ export async function runTick(force = false) {
     if (!guard.ok) throw new Error(guard.reason);
     const res = await fetch(guard.url, { headers: { "Cache-Control": "no-cache" }, redirect: "manual", signal: AbortSignal.timeout(15000) });
     if (res.status >= 300 && res.status < 400) throw new Error("Redirections refusées : indiquez l'adresse directe de l'image");
-    if (Number(res.headers.get("content-length") ?? 0) > MAX_IMAGE_BYTES) throw new Error("Image trop lourde (max 2 Mo)");
     if (!res.ok) throw new Error(`Caméra injoignable (code ${res.status})`);
     const type = res.headers.get("content-type") ?? "";
     if (!type.startsWith("image/")) throw new Error("L'adresse ne renvoie pas une image");
-    const buf = new Uint8Array(await res.arrayBuffer());
-    if (buf.byteLength > MAX_IMAGE_BYTES || !isImageBytes(buf)) throw new Error("Image trop lourde (max 2 Mo) ou format non reconnu");
+    const buf = await readCameraImage(res);
     cameraOk = true;
     let bin = "";
     for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));

@@ -48,23 +48,27 @@ async function sendOne(
 
 export async function saveSubscription(s: { endpoint: string; p256dh: string; auth: string; label?: string | undefined }) {
   const db = await admin();
-  const { data: existing } = await db.from("push_subscriptions").select("auth").eq("endpoint", s.endpoint).maybeSingle();
-  if (existing && existing.auth !== s.auth) throw new Error("Cet appareil est déjà enregistré avec d'autres clés.");
-  const { error } = await db
+  // Never overwrite keys on an existing endpoint, including concurrent registrations.
+  const { error: insertError } = await db
     .from("push_subscriptions")
-    .upsert({ endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth, label: s.label ?? null }, { onConflict: "endpoint" });
-  if (error) throw new Error("Impossible d'enregistrer l'appareil.");
+    .upsert({ endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth, label: s.label ?? null }, { onConflict: "endpoint", ignoreDuplicates: true });
+  if (insertError) throw new Error("Impossible d'enregistrer l'appareil.");
+  const { data, error } = await db.from("push_subscriptions")
+    .update({ label: s.label ?? null })
+    .eq("endpoint", s.endpoint).eq("auth", s.auth).eq("p256dh", s.p256dh)
+    .select("id").maybeSingle();
+  if (error || !data) throw new Error("Cet appareil est déjà enregistré avec d'autres clés.");
 }
 
-export async function removeSubscription(endpoint: string) {
+async function removeSubscription(endpoint: string, auth: string) {
   const db = await admin();
-  await db.from("push_subscriptions").delete().eq("endpoint", endpoint);
+  const { error } = await db.from("push_subscriptions").delete().eq("endpoint", endpoint).eq("auth", auth);
+  if (error) throw new Error("Impossible de supprimer l'abonnement.");
 }
 
 /** Suppression demandée par l'appareil lui-même : il doit prouver qu'il détient la clé secrète. */
 export async function removeOwnSubscription(endpoint: string, auth: string) {
-  const db = await admin();
-  await db.from("push_subscriptions").delete().eq("endpoint", endpoint).eq("auth", auth);
+  await removeSubscription(endpoint, auth);
 }
 
 /** Envoie une notification de TEST uniquement à l'appareil demandeur (doit être enregistré). */
@@ -84,7 +88,7 @@ export async function sendTest(endpoint: string, auth: string) {
   });
   await db.from("alert_events").insert({ kind: "test", severity: "Test", title: "🧪 TEST — VigillIA", is_test: true, sent_count: r === "ok" ? 1 : 0, failed_count: r === "ok" ? 0 : 1 });
   if (r === "gone") {
-    await removeSubscription(endpoint);
+    await removeSubscription(endpoint, auth);
     throw new Error("Abonnement expiré. Réactivez les notifications.");
   }
   if (r === "error") throw new Error("Le service de notifications a refusé l'envoi.");
@@ -130,7 +134,7 @@ export async function notifyDetection(result: DetectionResult, location?: string
       });
       if (r === "ok") sent++;
       else failed++;
-      if (r === "gone") await removeSubscription(s.endpoint);
+      if (r === "gone") await removeSubscription(s.endpoint, s.auth);
     }
     await db.from("alert_events").insert({ kind, location: loc, severity, title, sent_count: sent, failed_count: failed });
     if (both) break;
