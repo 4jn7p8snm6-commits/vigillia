@@ -21,3 +21,5 @@
 - Use browser-safety helpers for optional preferences and bounded UI requests; blocked storage or unavailable services must not freeze pages.
 - Push registration must never replace existing encryption keys; updates and deletion require matching device secrets, including concurrent requests.
 - Validate image size before decoding or storage and cap streamed camera downloads independently of response headers.
+- Persisted device analysis requires authenticated admin or agent access before AI, health writes, storage or notifications; demo analysis stays isolated and public.
+- Role lookup failures must surface as errors, never as a missing role, to avoid misleading account status.

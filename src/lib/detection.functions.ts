@@ -3,6 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { coordinatesSchema } from "./coordinates";
 import { MAX_IMAGE_CHARS } from "./url-guard";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const inputSchema = z.object({
   image: z.string().max(MAX_IMAGE_CHARS, "Image trop lourde (max 2 Mo).").regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, "Format d'image non accepté."),
@@ -11,8 +12,11 @@ const inputSchema = z.object({
 });
 
 export const analyzeSurveillanceFrame = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator(inputSchema)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { requireRole } = await import("./roles.server");
+    await requireRole(context.supabase, context.userId, ["admin", "agent"]);
     const { analyzeFrame } = await import("./detection.server");
     const { getSettings, applyThreshold, recordDetection } = await import("./monitor.server");
     const { recordAIHealth } = await import("./system-health.server");

@@ -1,6 +1,7 @@
 ## VigillIA
 - [x] Corriger huit problèmes de sécurité sélectionnés : abonnements protégés, fichiers limités, accès caméra vérifié, événements publics limités.
-- [ ] Dernier problème sélectionné : réserver l’enregistrement des incidents aux comptes d’équipe ; attend l’accord de l’utilisatrice car cela changerait l’analyse publique actuelle.
+- [x] Réserver l’analyse et l’enregistrement des incidents aux administrateurs et agents authentifiés, après accord.
+- [ ] Corriger le rôle du compte de l’utilisatrice : attend l’adresse utilisée pour se connecter afin de ne pas attribuer des droits au mauvais compte.
 - [x] Corriger les blocages de stockage, traduction et attente équipe ; déconnexion vérifiée avec un compte de test, 46 tests réussis.
 - [x] Corriger le français de la page Cadre et vérifier l’aller-retour espagnol/français.
 - [x] Corriger la validation du formulaire d’inscription, les erreurs et l’attente de confirmation email ; tests automatisés et refus réel vérifiés.

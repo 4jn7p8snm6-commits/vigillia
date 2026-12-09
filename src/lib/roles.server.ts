@@ -5,7 +5,8 @@ export type Role = "admin" | "agent";
 
 /** Rôle effectif de l'utilisateur connecté (vérifié côté serveur). */
 export async function roleOf(supabase: SupabaseClient<Database>, userId: string): Promise<Role | null> {
-  const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+  const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+  if (error) throw new Error("Impossible de vérifier votre rôle. Réessayez.");
   const roles = (data ?? []).map((r) => r.role);
   return roles.includes("admin") ? "admin" : roles.includes("agent") ? "agent" : null;
 }
