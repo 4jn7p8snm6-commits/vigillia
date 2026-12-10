@@ -88,7 +88,7 @@ export async function listDetections() {
   const paths = rows.map((r) => r.image_path).filter(Boolean) as string[];
   const urls = new Map<string, string>();
   if (paths.length) {
-    const { data: signed } = await db.storage.from("detections").createSignedUrls(paths, 3600);
+    const { data: signed } = await db.storage.from("detections").createSignedUrls(paths, 300);
     for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
   }
   return rows.map((r) => ({ ...r, image_url: r.image_path ? urls.get(r.image_path) ?? null : null }));

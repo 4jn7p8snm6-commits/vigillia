@@ -8,7 +8,7 @@ export const overviewSchema = z.object({
   synced_at: z.string(),
   stats: z.object({ total: z.number(), fires: z.number(), floods: z.number(), false_alerts: z.number(), unreviewed: z.number() }),
   trend: z.array(z.object({ day: z.string(), total: z.number(), fires: z.number(), floods: z.number() })),
-  camera: z.object({ configured: z.boolean(), enabled: z.boolean(), latitude: z.number().nullable(), longitude: z.number().nullable(), radius: z.number(), checked_at: z.string().nullable(), ok: z.boolean().nullable(), last_run_at: z.string().nullable() }),
+  camera: z.object({ configured: z.boolean(), enabled: z.boolean(), checked_at: z.string().nullable(), ok: z.boolean().nullable(), last_run_at: z.string().nullable() }),
   ai: z.object({ checked_at: z.string().nullable(), ok: z.boolean().nullable() }),
 });
 export type Overview = z.infer<typeof overviewSchema>;
